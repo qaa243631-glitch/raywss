@@ -1,3 +1,10 @@
+#!/bin/bash
+
+# Force bash execution if running in sh
+if [ -z "$BASH_VERSION" ]; then
+    exec bash "$0" "$@"
+fi
+
 # 等待1秒, 避免curl下载脚本的打印与脚本本身的显示冲突, 吃掉了提示用户按回车继续的信息
 sleep 1
 
@@ -162,8 +169,8 @@ pause
 # qrencode: Generate QR codes / 生成二维码
 # net-tools: Networking tools (ifconfig, netstat, etc.) / 网络工具
 # lsof: List open files (used to check ports) / 列出打开的文件（用于检查端口）
-apt update
-apt install -y curl wget sudo jq qrencode net-tools lsof
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get install -y curl wget sudo jq qrencode net-tools lsof
 
 # Install V2Ray v4.45.2 / 安装 V2Ray v4.45.2
 # V2Ray is the core proxy software. / V2Ray 是核心代理软件。
@@ -190,22 +197,43 @@ bash <(curl -L https://raw.githubusercontent.com/v2fly/fhs-install-v2ray/master/
 echo
 echo -e "$yellow Installing Caddy / 安装Caddy最新版本 $none"
 echo "----------------------------------------------------------------"
+# Release ports 80 and 443
+echo -e "$yellow Checking for conflicting services on ports 80/443... $none"
+systemctl stop nginx >/dev/null 2>&1
+systemctl disable nginx >/dev/null 2>&1
+systemctl stop apache2 >/dev/null 2>&1
+systemctl disable apache2 >/dev/null 2>&1
+
+# Kill any process occupying ports 80 and 443
+if command -v lsof >/dev/null; then
+    PIDS_80=$(lsof -t -i:80)
+    if [ -n "$PIDS_80" ]; then
+        echo -e "$yellow Killing processes on port 80: $PIDS_80 $none"
+        kill -9 $PIDS_80 >/dev/null 2>&1
+    fi
+    
+    PIDS_443=$(lsof -t -i:443)
+    if [ -n "$PIDS_443" ]; then
+        echo -e "$yellow Killing processes on port 443: $PIDS_443 $none"
+        kill -9 $PIDS_443 >/dev/null 2>&1
+    fi
+fi
 # Install keyrings necessary for verifying Caddy's package signature
 # 安装验证 Caddy 包签名所需的密钥环
-sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https
+DEBIAN_FRONTEND=noninteractive apt-get install -y debian-keyring debian-archive-keyring apt-transport-https
 
 # Download and add Caddy's GPG key
 # 下载并添加 Caddy 的 GPG 密钥
-curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg --yes
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg --yes
 
 # Add Caddy's repository to the system's source list
 # 将 Caddy 的仓库添加到系统的软件源列表中
-curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | tee /etc/apt/sources.list.d/caddy-stable.list
 
 # Update package list and install Caddy
 # 更新软件包列表并安装 Caddy
-sudo apt update
-sudo apt install caddy
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get install -y caddy
 
 # Enable Caddy service to start on boot / 设置 Caddy 开机自启
 systemctl enable caddy
