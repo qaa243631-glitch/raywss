@@ -100,3 +100,7 @@ Here are some key concepts used in this project, explained simply:
 ---
 **Enjoy your private and secure internet!**
 **享受您的私密安全网络！**
+
+gh repo create raywss --public --source=. --remote=origin
+
+git remote set-url origin git@github.com-personal:qaa243631-glitch/raywss.git
