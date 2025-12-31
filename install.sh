@@ -752,8 +752,19 @@ if [[ $netstack == "6" ]]; then
     pause
 
     # 安装 WARP IPv4
-    curl -LO https://gitlab.com/fscarmen/warp/-/raw/main/menu.sh
+    mkdir -p /tmp/warp_install
+    pushd /tmp/warp_install
+    curl -LO https://gitlab.com/fscarmen/warp/-/raw/main/menu.sh || { echo -e "$red WARP script download failed$none"; exit 1; }
+    
+    if ip link show | grep -qE "warp|wgcf" || [ -f "/etc/wireguard/wgcf.conf" ]; then
+        echo -e "$yellow WARP is already installed. Uninstalling first... $none"
+        yes "" | bash menu.sh u
+    fi
+    
+    echo -e "$yellow Installing WARP IPv4... $none"
     yes "" | bash menu.sh 4
+    popd
+    rm -rf /tmp/warp_install
 
     # 重启 V2Ray
     echo
@@ -779,8 +790,19 @@ elif  [[ $netstack == "4" ]]; then
     pause
 
     # 安装 WARP IPv6    
-    curl -LO https://gitlab.com/fscarmen/warp/-/raw/main/menu.sh
+    mkdir -p /tmp/warp_install
+    pushd /tmp/warp_install
+    curl -LO https://gitlab.com/fscarmen/warp/-/raw/main/menu.sh || { echo -e "$red WARP script download failed$none"; exit 1; }
+    
+    if ip link show | grep -qE "warp|wgcf" || [ -f "/etc/wireguard/wgcf.conf" ]; then
+        echo -e "$yellow WARP is already installed. Uninstalling first... $none"
+        yes "" | bash menu.sh u
+    fi
+    
+    echo -e "$yellow Installing WARP IPv6... $none"
     yes "" | bash menu.sh 6
+    popd
+    rm -rf /tmp/warp_install
 
     # 重启 V2Ray
     echo
